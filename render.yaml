@@ -1,0 +1,33 @@
+# Render Blueprint for the Pocket Docusaurus docs site.
+#
+# Local equivalent: `make docusaurus_start`
+#   -> (cd docusaurus && yarn install && yarn start --port 4000)
+#
+# On Render we serve a production build (static HTML) instead of the dev server:
+#   -> (cd docusaurus && yarn install && yarn build) and publish ./build
+#
+# Docs: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: pocket-docs
+    runtime: static
+    # Run all build steps from the docusaurus/ subdirectory.
+    rootDir: docusaurus
+    # --frozen-lockfile keeps the build reproducible against yarn.lock.
+    buildCommand: yarn install --frozen-lockfile && yarn build
+    # Docusaurus outputs to <rootDir>/build.
+    staticPublishPath: ./build
+    # Only rebuild when docs sources change (optional optimization).
+    buildFilter:
+      paths:
+        - docusaurus/**
+    envVars:
+      # Docusaurus 3.9 requires Node >= 18; pin a current LTS for consistency.
+      - key: NODE_VERSION
+        value: "20"
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: SAMEORIGIN
+    # Docusaurus emits a static 404.html which Render serves automatically;
+    # no SPA-style catch-all rewrite is needed (trailingSlash: false).
